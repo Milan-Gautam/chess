@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chess Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0f172a;
+            color: #fff;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Header */
+        .header {
+            padding: 16px 20px;
+            background: rgba(15, 23, 42, 0.95);
+            border-bottom: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+            backdrop-filter: blur(10px);
+            z-index: 10;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            font-size: 28px;
+            color: #fbbf24;
+            filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.3));
+        }
+
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #fbbf24, #fde68a);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .game-status {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .turn-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(30, 41, 59, 0.7);
+            border-radius: 20px;
+            border: 1px solid rgba(251, 191, 36, 0.3);
+        }
+
+        .turn-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .turn-dot.white {
+            background: #f8fafc;
+            box-shadow: 0 0 8px #f8fafc;
+        }
+
+        .turn-dot.black {
+            background: #1e293b;
+            box-shadow: 0 0 8px #475569;
+        }
+
+        .turn-text {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 16px;
+            background: rgba(30, 41, 59, 0.7);
+            border-radius: 20px;
+        }
+
+        .player-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+
+        .player-avatar.you {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        }
+
+        .player-avatar.ai {
+            background: linear-gradient(135deg, #ef4444, #b91c1c);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* Chess Board Container */
+        .chess-board-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-width: 0;
+        }
+
+        .chess-board-wrapper {
+            width: 100%;
+            height: 100%;
+            max-width: min(90vh, 90vw);
+            max-height: min(90vh, 90vw);
+            background: #1e293b;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 
+                0 20px 40px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            border: 1px solid #334155;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chess-board {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            gap: 0;
+            border: 2px solid #334155;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        .square {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .square:hover {
+            filter: brightness(1.3);
+        }
+
+        .square.light {
+            background: #f0d9b5;
+        }
+
+        .square.dark {
+            background: #b58863;
+        }
+
+        .square.selected {
+            box-shadow: inset 0 0 0 4px #fbbf24;
+            z-index: 2;
+        }
+
+        .square.possible-move::after {
+            content: '';
+            position: absolute;
+            width: 20%;
+            height: 20%;
+            background: rgba(251, 191, 36, 0.7);
+            border-radius: 50%;
+            z-index: 1;
+        }
+
+        .square.possible-capture {
+            background: linear-gradient(45deg, #b58863, #f87171, #b58863) !important;
+        }
+
+        .square.possible-capture.light {
+            background: linear-gradient(45deg, #f0d9b5, #f87171, #f0d9b5) !important;
+        }
+
+        .piece {
+            font-size: calc(min(6vh, 6vw));
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+            z-index: 3;
+            transition: transform 0.2s ease;
+        }
+
+        .piece.white {
+            color: #f8fafc;
+            text-shadow: 
+                0 2px 4px rgba(0, 0, 0, 0.8),
+                0 0 8px rgba(255, 255, 255, 0.2);
+        }
+
+        .piece.black {
+            color: #0f172a;
+            text-shadow: 
+                0 2px 4px rgba(255, 255, 255, 0.5),
+                0 0 8px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Side Panel */
+        .side-panel {
+            width: 280px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            flex-shrink: 0;
+        }
+
+        .panel-section {
+            background: rgba(30, 41, 59, 0.8);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid #334155;
+            backdrop-filter: blur(10px);
+        }
+
+        .section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #fbbf24;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .captured-pieces {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            min-height: 40px;
+        }
+
+        .captured-piece {
+            font-size: 1.8rem;
+            transition: transform 0.2s ease;
+        }
+
+        .captured-piece:hover {
+            transform: scale(1.2);
+        }
+
+        .captured-piece.white {
+            color: #f87171;
+        }
+
+        .captured-piece.black {
+            color: #60a5fa;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .stat-item {
+            background: rgba(51, 65, 85, 0.6);
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #fbbf24;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .control-btn {
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            background: rgba(51, 65, 85, 0.8);
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .control-btn:hover {
+            background: rgba(71, 85, 105, 0.9);
+            transform: translateY(-2px);
+        }
+
+        .control-btn:active {
+            transform: translateY(1px);
+        }
+
+        .control-btn.new-game {
+            background: linear-gradient(135deg, #10b981, #059669);
+            grid-column: span 2;
+        }
+
+        .control-btn.undo {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        }
+
+        .control-btn.settings {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+        }
+
+        /* Footer */
+        .footer {
+            padding: 12px;
+            text-align: center;
+            color: #64748b;
+            font-size: 0.8rem;
+            border-top: 1px solid #334155;
+            background: rgba(15, 23, 42, 0.95);
+            flex-shrink: 0;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+                padding: 10px;
+            }
+            
+            .chess-board-container {
+                order: 1;
+            }
+            
+            .chess-board-wrapper {
+                padding: 10px;
+                max-width: 100%;
+                max-height: 70vh;
+            }
+            
+            .piece {
+                font-size: calc(min(5vh, 5vw));
+            }
+            
+            .side-panel {
+                width: 100%;
+                order: 2;
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+            
+            .panel-section {
+                flex: 1;
+                min-width: 200px;
+            }
+            
+            .controls {
+                grid-template-columns: 1fr;
+            }
+            
+            .control-btn.new-game {
+                grid-column: span 1;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                flex-direction: column;
+                gap: 12px;
+                padding: 12px;
+            }
+            
+            .game-status {
+                width: 100%;
+                justify-content: space-between;
+            }
+            
+            .side-panel {
+                flex-direction: column;
+            }
+            
+            .panel-section {
+                width: 100%;
+            }
+        }
+
+        /* Animations */
+        @keyframes pieceMove {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .piece.moving {
+            animation: pieceMove 0.3s ease;
+        }
+
+        @keyframes highlight {
+            0% { box-shadow: inset 0 0 0 4px #fbbf24; }
+            50% { box-shadow: inset 0 0 0 4px rgba(251, 191, 36, 0.5); }
+            100% { box-shadow: inset 0 0 0 4px #fbbf24; }
+        }
+
+        .square.selected {
+            animation: highlight 1.5s infinite;
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: rgba(30, 41, 59, 0.95);
+            padding: 16px 24px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            opacity: 0;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .notification.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .notification.success {
+            border-left: 4px solid #10b981;
+        }
+
+        .notification.warning {
+            border-left: 4px solid #fbbf24;
+        }
+
+        .notification.error {
+            border-left: 4px solid #ef4444;
+        }
+
+        .notification-icon {
+            font-size: 1.2rem;
+        }
+
+        .notification-text {
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="logo">
+            <div class="logo-icon">
+                <i class="fas fa-chess-king"></i>
+            </div>
+            <div class="logo-text">Chess Pro</div>
+        </div>
+        
+        <div class="game-status">
+            <div class="turn-indicator" id="turn-indicator">
+                <div class="turn-dot white" id="turn-dot"></div>
+                <div class="turn-text" id="turn-text">Your Turn</div>
+            </div>
+            
+            <div class="player-info">
+                <div class="player-avatar you">Y</div>
+                <div>You (White)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Chess Board -->
+        <div class="chess-board-container">
+            <div class="chess-board-wrapper">
+                <div class="chess-board" id="chess-board">
+                    <!-- Board squares will be generated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Side Panel -->
+        <div class="side-panel">
+            <div class="panel-section">
+                <div class="section-title">
+                    <i class="fas fa-skull-crossbones"></i>
+                    Captured Pieces
+                </div>
+                <div class="captured-pieces" id="captured-pieces">
+                    <div style="color: #64748b; font-style: italic;">No pieces captured yet</div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="section-title">
+                    <i class="fas fa-chart-line"></i>
+                    Game Stats
+                </div>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="move-count">0</div>
+                        <div class="stat-label">Moves</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="capture-count">0</div>
+                        <div class="stat-label">Captures</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="time-white">00:00</div>
+                        <div class="stat-label">White Time</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="time-black">00:00</div>
+                        <div class="stat-label">Black Time</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="section-title">
+                    <i class="fas fa-gamepad"></i>
+                    Controls
+                </div>
+                <div class="controls">
+                    <button class="control-btn new-game" id="new-game">
+                        <i class="fas fa-plus-circle"></i>
+                        New Game
+                    </button>
+                    <button class="control-btn undo" id="undo-move">
+                        <i class="fas fa-undo"></i>
+                        Undo
+                    </button>
+                    <button class="control-btn settings" id="settings">
+                        <i class="fas fa-cog"></i>
+                        Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <div>Chess Pro App © 2023 • Play against AI • Tap pieces to move</div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification">
+        <div class="notification-icon" id="notification-icon"></div>
+        <div class="notification-text" id="notification-text"></div>
+    </div>
+
+    <script>
+        // Game State
+        const gameState = {
+            board: Array(64).fill(null),
+            currentPlayer: 'white',
+            selectedSquare: null,
+            possibleMoves: [],
+            moveHistory: [],
+            capturedPieces: [],
+            moveCount: 0,
+            captureCount: 0,
+            gameStarted: false,
+            timers: {
+                white: 0,
+                black: 0
+            },
+            intervalId: null
+        };
+
+        // Chess Pieces
+        const pieces = {
+            'white': {
+                'king': '♔',
+                'queen': '♕',
+                'rook': '♖',
+                'bishop': '♗',
+                'knight': '♘',
+                'pawn': '♙'
+            },
+            'black': {
+                'king': '♚',
+                'queen': '♛',
+                'rook': '♜',
+                'bishop': '♝',
+                'knight': '♞',
+                'pawn': '♟'
+            }
+        };
+
+        // Initialize Game
+        function initGame() {
+            resetGameState();
+            createBoard();
+            setupPieces();
+            renderBoard();
+            startTimer();
+            showNotification("Game started! White moves first.", "success");
+        }
+
+        // Reset Game State
+        function resetGameState() {
+            gameState.board = Array(64).fill(null);
+            gameState.currentPlayer = 'white';
+            gameState.selectedSquare = null;
+            gameState.possibleMoves = [];
+            gameState.moveHistory = [];
+            gameState.capturedPieces = [];
+            gameState.moveCount = 0;
+            gameState.captureCount = 0;
+            gameState.timers = { white: 0, black: 0 };
+            
+            clearInterval(gameState.intervalId);
+            gameState.intervalId = null;
+            
+            updateStats();
+            updateTurnIndicator();
+        }
+
+        // Create Chess Board
+        function createBoard() {
+            const board = document.getElementById('chess-board');
+            board.innerHTML = '';
+            
+            for (let i = 0; i < 64; i++) {
+                const square = document.createElement('div');
+                const row = Math.floor(i / 8);
+                const col = i % 8;
+                
+                square.className = `square ${(row + col) % 2 === 0 ? 'light' : 'dark'}`;
+                square.dataset.index = i;
+                
+                square.addEventListener('click', () => handleSquareClick(i));
+                board.appendChild(square);
+            }
+        }
+
+        // Setup Pieces on Board
+        function setupPieces() {
+            // White pieces
+            gameState.board[0] = { color: 'white', type: 'rook' };
+            gameState.board[1] = { color: 'white', type: 'knight' };
+            gameState.board[2] = { color: 'white', type: 'bishop' };
+            gameState.board[3] = { color: 'white', type: 'queen' };
+            gameState.board[4] = { color: 'white', type: 'king' };
+            gameState.board[5] = { color: 'white', type: 'bishop' };
+            gameState.board[6] = { color: 'white', type: 'knight' };
+            gameState.board[7] = { color: 'white', type: 'rook' };
+            
+            for (let i = 8; i < 16; i++) {
+                gameState.board[i] = { color: 'white', type: 'pawn' };
+            }
+            
+            // Black pieces
+            gameState.board[56] = { color: 'black', type: 'rook' };
+            gameState.board[57] = { color: 'black', type: 'knight' };
+            gameState.board[58] = { color: 'black', type: 'bishop' };
+            gameState.board[59] = { color: 'black', type: 'queen' };
+            gameState.board[60] = { color: 'black', type: 'king' };
+            gameState.board[61] = { color: 'black', type: 'bishop' };
+            gameState.board[62] = { color: 'black', type: 'knight' };
+            gameState.board[63] = { color: 'black', type: 'rook' };
+            
+            for (let i = 48; i < 56; i++) {
+                gameState.board[i] = { color: 'black', type: 'pawn' };
+            }
+        }
+
+        // Render Board
+        function renderBoard() {
+            const squares = document.querySelectorAll('.square');
+            
+            squares.forEach(square => {
+                const index = parseInt(square.dataset.index);
+                const piece = gameState.board[index];
+                
+                // Clear square
+                square.innerHTML = '';
+                square.classList.remove('selected', 'possible-move', 'possible-capture');
+                
+                // Add piece if exists
+                if (piece) {
+                    const pieceElement = document.createElement('div');
+                    pieceElement.className = `piece ${piece.color}`;
+                    pieceElement.textContent = pieces[piece.color][piece.type];
+                    square.appendChild(pieceElement);
+                }
+                
+                // Highlight selected square
+                if (gameState.selectedSquare === index) {
+                    square.classList.add('selected');
+                }
+                
+                // Highlight possible moves
+                if (gameState.possibleMoves.includes(index)) {
+                    const targetPiece = gameState.board[index];
+                    if (targetPiece) {
+                        square.classList.add('possible-capture');
+                    } else {
+                        square.classList.add('possible-move');
+                    }
+                }
+            });
+        }
+
+        // Handle Square Click
+        function handleSquareClick(index) {
+            const piece = gameState.board[index];
+            
+            // If a square is already selected
+            if (gameState.selectedSquare !== null) {
+                // If clicked on a possible move
+                if (gameState.possibleMoves.includes(index)) {
+                    makeMove(gameState.selectedSquare, index);
+                    return;
+                }
+                
+                // If clicked on the same square, deselect
+                if (gameState.selectedSquare === index) {
+                    gameState.selectedSquare = null;
+                    gameState.possibleMoves = [];
+                    renderBoard();
+                    return;
+                }
+            }
+            
+            // If clicked on a piece of current player
+            if (piece && piece.color === gameState.currentPlayer) {
+                gameState.selectedSquare = index;
+                gameState.possibleMoves = getPossibleMoves(index);
+                renderBoard();
+            }
+        }
+
+        // Get Possible Moves (Simplified)
+        function getPossibleMoves(index) {
+            const piece = gameState.board[index];
+            if (!piece) return [];
+            
+            const moves = [];
+            const row = Math.floor(index / 8);
+            const col = index % 8;
+            
+            // Simplified move logic for demonstration
+            switch (piece.type) {
+                case 'pawn':
+                    if (piece.color === 'white') {
+                        // Move forward
+                        if (row < 7 && !gameState.board[index + 8]) {
+                            moves.push(index + 8);
+                            // Two squares on first move
+                            if (row === 1 && !gameState.board[index + 16]) {
+                                moves.push(index + 16);
+                            }
+                        }
+                        // Capture diagonally
+                        if (row < 7 && col > 0) {
+                            const target = gameState.board[index + 7];
+                            if (target && target.color !== piece.color) {
+                                moves.push(index + 7);
+                            }
+                        }
+                        if (row < 7 && col < 7) {
+                            const target = gameState.board[index + 9];
+                            if (target && target.color !== piece.color) {
+                                moves.push(index + 9);
+                            }
+                        }
+                    } else {
+                        // Black pawn
+                        if (row > 0 && !gameState.board[index - 8]) {
+                            moves.push(index - 8);
+                            if (row === 6 && !gameState.board[index - 16]) {
+                                moves.push(index - 16);
+                            }
+                        }
+                        if (row > 0 && col > 0) {
+                            const target = gameState.board[index - 9];
+                            if (target && target.color !== piece.color) {
+                                moves.push(index - 9);
+                            }
+                        }
+                        if (row > 0 && col < 7) {
+                            const target = gameState.board[index - 7];
+                            if (target && target.color !== piece.color) {
+                                moves.push(index - 7);
+                            }
+                        }
+                    }
+                    break;
+                    
+                case 'knight':
+                    const knightMoves = [
+                        index - 17, index - 15, index - 10, index - 6,
+                        index + 6, index + 10, index + 15, index + 17
+                    ];
+                    for (const move of knightMoves) {
+                        const moveRow = Math.floor(move / 8);
+                        const moveCol = move % 8;
+                        if (move >= 0 && move < 64 && Math.abs(moveRow - row) <= 2 && Math.abs(moveCol - col) <= 2) {
+                            const target = gameState.board[move];
+                            if (!target || target.color !== piece.color) {
+                                moves.push(move);
+                            }
+                        }
+                    }
+                    break;
+                    
+                default:
+                    // For other pieces, allow basic moves
+                    const directions = piece.type === 'bishop' || piece.type === 'queen' ? 
+                        [[-1, -1], [-1, 1], [1, -1], [1, 1]] : 
+                        piece.type === 'rook' || piece.type === 'queen' ?
+                        [[-1, 0], [1, 0], [0, -1], [0, 1]] :
+                        [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+                    
+                    for (const [dx, dy] of directions) {
+                        let r = row + dx;
+                        let c = col + dy;
+                        while (r >= 0 && r < 8 && c >= 0 && c < 8) {
+                            const targetIndex = r * 8 + c;
+                            const target = gameState.board[targetIndex];
+                            
+                            if (!target) {
+                                moves.push(targetIndex);
+                            } else {
+                                if (target.color !== piece.color) {
+                                    moves.push(targetIndex);
+                                }
+                                break;
+                            }
+                            
+                            if (piece.type !== 'king' && piece.type !== 'knight') {
+                                r += dx;
+                                c += dy;
+                            } else {
+                                break;
+                            }
+                        }
+                    }
+            }
+            
+            return moves;
+        }
+
+        // Make Move
+        function makeMove(from, to) {
+            const piece = gameState.board[from];
+            const targetPiece = gameState.board[to];
+            
+            // Save move
+            gameState.moveHistory.push({
+                from, to,
+                piece: {...piece},
+                captured: targetPiece ? {...targetPiece} : null
+            });
+            
+            // Handle capture
+            if (targetPiece) {
+                gameState.capturedPieces.push(targetPiece);
+                gameState.captureCount++;
+                updateCapturedPiecesDisplay();
+            }
+            
+            // Move piece
+            gameState.board[to] = piece;
+            gameState.board[from] = null;
+            gameState.moveCount++;
+            
+            // Switch player
+            gameState.currentPlayer = gameState.currentPlayer === 'white' ? 'black' : 'white';
+            gameState.selectedSquare = null;
+            gameState.possibleMoves = [];
+            
+            // Update UI
+            updateTurnIndicator();
+            updateStats();
+            renderBoard();
+            
+            // Add animation to moved piece
+            const movedPiece = document.querySelector(`.square[data-index="${to}"] .piece`);
+            if (movedPiece) {
+                movedPiece.classList.add('moving');
+                setTimeout(() => movedPiece.classList.remove('moving'), 300);
+            }
+            
+            // AI move after delay
+            if (gameState.currentPlayer === 'black') {
+                setTimeout(makeAIMove, 800);
+            }
+        }
+
+        // AI Move
+        function makeAIMove() {
+            if (gameState.currentPlayer !== 'black') return;
+            
+            // Get all black pieces
+            const blackPieces = [];
+            for (let i = 0; i < 64; i++) {
+                const piece = gameState.board[i];
+                if (piece && piece.color === 'black') {
+                    blackPieces.push(i);
+                }
+            }
+            
+            // Try to find a capture move
+            let bestMove = null;
+            for (const index of blackPieces) {
+                const moves = getPossibleMoves(index);
+                for (const move of moves) {
+                    if (gameState.board[move] && gameState.board[move].color === 'white') {
+                        bestMove = { from: index, to: move };
+                        break;
+                    }
+                }
+                if (bestMove) break;
+            }
+            
+            // If no capture, make random move
+            if (!bestMove && blackPieces.length > 0) {
+                const randomPiece = blackPieces[Math.floor(Math.random() * blackPieces.length)];
+                const moves = getPossibleMoves(randomPiece);
+                if (moves.length > 0) {
+                    const randomMove = moves[Math.floor(Math.random() * moves.length)];
+                    bestMove = { from: randomPiece, to: randomMove };
+                }
+            }
+            
+            if (bestMove) {
+                makeMove(bestMove.from, bestMove.to);
+            }
+        }
+
+        // Update Turn Indicator
+        function updateTurnIndicator() {
+            const turnDot = document.getElementById('turn-dot');
+            const turnText = document.getElementById('turn-text');
+            
+            if (gameState.currentPlayer === 'white') {
+                turnDot.className = 'turn-dot white';
+                turnText.textContent = 'Your Turn';
+                turnDot.style.boxShadow = '0 0 8px #f8fafc';
+            } else {
+                turnDot.className = 'turn-dot black';
+                turnText.textContent = 'AI Thinking...';
+                turnDot.style.boxShadow = '0 0 8px #475569';
+            }
+        }
+
+        // Update Captured Pieces Display
+        function updateCapturedPiecesDisplay() {
+            const container = document.getElementById('captured-pieces');
+            container.innerHTML = '';
+            
+            if (gameState.capturedPieces.length === 0) {
+                container.innerHTML = '<div style="color: #64748b; font-style: italic;">No pieces captured yet</div>';
+                return;
+            }
+            
+            gameState.capturedPieces.forEach(piece => {
+                const pieceElement = document.createElement('div');
+                pieceElement.className = `captured-piece ${piece.color}`;
+                pieceElement.textContent = pieces[piece.color][piece.type];
+                pieceElement.title = `${piece.color} ${piece.type}`;
+                container.appendChild(pieceElement);
+            });
+        }
+
+        // Update Statistics
+        function updateStats() {
+            document.getElementById('move-count').textContent = gameState.moveCount;
+            document.getElementById('capture-count').textContent = gameState.captureCount;
+            updateTimerDisplay();
+        }
+
+        // Start Timer
+        function startTimer() {
+            if (gameState.intervalId) {
+                clearInterval(gameState.intervalId);
+            }
+            
+            gameState.intervalId = setInterval(() => {
+                if (gameState.currentPlayer === 'white') {
+                    gameState.timers.white++;
+                } else {
+                    gameState.timers.black++;
+                }
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        // Update Timer Display
+        function updateTimerDisplay() {
+            const formatTime = (seconds) => {
+                const mins = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+                return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            };
+            
+            document.getElementById('time-white').textContent = formatTime(gameState.timers.white);
+            document.getElementById('time-black').textContent = formatTime(gameState.timers.black);
+        }
+
+        // Show Notification
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            const icon = document.getElementById('notification-icon');
+            const text = document.getElementById('notification-text');
+            
+            // Set icon based on type
+            switch(type) {
+                case 'success':
+                    icon.innerHTML = '<i class="fas fa-check-circle"></i>';
+                    notification.className = 'notification success show';
+                    break;
+                case 'warning':
+                    icon.innerHTML = '<i class="fas fa-exclamation-triangle"></i>';
+                    notification.className = 'notification warning show';
+                    break;
+                case 'error':
+                    icon.innerHTML = '<i class="fas fa-times-circle"></i>';
+                    notification.className = 'notification error show';
+                    break;
+            }
+            
+            text.textContent = message;
+            
+            // Auto hide after 3 seconds
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Undo Last Move
+        function undoMove() {
+            if (gameState.moveHistory.length === 0) {
+                showNotification("No moves to undo", "warning");
+                return;
+            }
+            
+            const lastMove = gameState.moveHistory.pop();
+            
+            // Restore board state
+            gameState.board[lastMove.from] = lastMove.piece;
+            gameState.board[lastMove.to] = lastMove.captured;
+            
+            // Restore captured pieces
+            if (lastMove.captured) {
+                gameState.capturedPieces.pop();
+                gameState.captureCount--;
+            }
+            
+            // Update game state
+            gameState.moveCount--;
+            gameState.currentPlayer = gameState.currentPlayer === 'white' ? 'black' : 'white';
+            gameState.selectedSquare = null;
+            gameState.possibleMoves = [];
+            
+            // Update UI
+            updateTurnIndicator();
+            updateStats();
+            updateCapturedPiecesDisplay();
+            renderBoard();
+            
+            showNotification("Last move undone", "success");
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', () => {
+            initGame();
+            
+            // Event listeners for buttons
+            document.getElementById('new-game').addEventListener('click', () => {
+                if (confirm('Start a new game?')) {
+                    initGame();
+                }
+            });
+            
+            document.getElementById('undo-move').addEventListener('click', undoMove);
+            
+            document.getElementById('settings').addEventListener('click', () => {
+                showNotification("Settings feature coming soon!", "warning");
+            });
+        });
+    </script>
+</body>
+</html>
